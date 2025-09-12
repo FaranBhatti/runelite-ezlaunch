@@ -102,24 +102,14 @@ class LauncherService:
                 self.logger.error("RuneLite executable not found")
                 return False
             
-            # Get RuneLite directory and backup existing credentials
+            # Get RuneLite directory and write credentials file
             runelite_dir = self.credential_service.runelite_dir
             credentials_file = runelite_dir / "credentials.properties"
-            backup_file = None
             
-            # Backup existing credentials if they exist
-            if credentials_file.exists():
-                backup_file = runelite_dir / f"credentials.properties.backup.{int(time.time())}"
-                credentials_file.rename(backup_file)
-                self.logger.info(f"Backed up existing credentials to: {backup_file}")
-            
-            # Write new credentials file
+            # Write new credentials file (overwrite existing)
             credentials = account.to_credentials_format()
             if not self.credential_service.write_credentials_file(credentials, credentials_file):
                 self.logger.error("Failed to write credentials file")
-                # Restore backup if write failed
-                if backup_file and backup_file.exists():
-                    backup_file.rename(credentials_file)
                 return False
             
             # Build launch command (just the executable, no special parameters needed)
@@ -129,32 +119,17 @@ class LauncherService:
             self.logger.info(f"Launching RuneLite with account: {account.display_name}")
             self.logger.info(f"Launch command: {' '.join(launch_cmd)}")
             
-            # For debugging, capture output temporarily
+            # Launch RuneLite without capturing output to avoid interfering
             process = subprocess.Popen(
                 launch_cmd,
-                stdout=subprocess.PIPE,
-                stderr=subprocess.PIPE,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
                 start_new_session=True,  # Detach from parent process
-                text=True
+                creationflags=subprocess.CREATE_NEW_PROCESS_GROUP if self.platform == "windows" else 0
             )
             
-            # Give RuneLite a moment to start and read the credentials
-            time.sleep(2)
-            
-            # Clean up: restore original credentials after a delay
-            if backup_file and backup_file.exists():
-                # Schedule restoration of original credentials after 5 seconds
-                def restore_credentials():
-                    try:
-                        time.sleep(5)
-                        if credentials_file.exists():
-                            credentials_file.unlink()
-                        backup_file.rename(credentials_file)
-                        self.logger.info("Restored original credentials")
-                    except Exception as e:
-                        self.logger.warning(f"Failed to restore credentials: {e}")
-                
-                threading.Thread(target=restore_credentials, daemon=True).start()
+            # Give RuneLite a moment to start
+            time.sleep(1)
             
             # Update account last used timestamp
             account.update_last_used()
