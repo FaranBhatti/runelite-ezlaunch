@@ -13,8 +13,14 @@ class CredentialService:
     """Service for handling RuneLite credential files"""
     
     def __init__(self):
-        self.runelite_dir = Path.home() / ".runelite"
-        self.credentials_file = self.runelite_dir / "credentials.properties"
+        # Check for Windows path first, then fall back to default
+        windows_path = Path("C:/Users") / os.getenv("USERNAME", "") / ".runelite"
+        if windows_path.exists():
+            self.runelite_dir = windows_path
+        else:
+            self.runelite_dir = Path.home() / ".runelite"
+        
+        self.credentials_file = self.runelite_dir / "credentials"  # Changed from credentials.properties
         self.logger = logging.getLogger(__name__)
     
     def read_credentials_file(self, file_path: Optional[Path] = None) -> Optional[Dict[str, str]]:
@@ -195,3 +201,37 @@ class CredentialService:
                 time.sleep(1.0)
         
         return False
+    
+    def find_existing_credentials(self) -> Optional[Dict[str, str]]:
+        """
+        Search for existing RuneLite credentials file
+        
+        Returns:
+            Dictionary of credential key-value pairs or None if not found
+        """
+        # Try the credentials file (no extension)
+        if self.credentials_file.exists():
+            credentials = self.read_credentials_file(self.credentials_file)
+            if credentials and self.validate_credentials(credentials):
+                return credentials
+        
+        # Try with .properties extension as fallback
+        properties_file = self.runelite_dir / "credentials.properties"
+        if properties_file.exists():
+            credentials = self.read_credentials_file(properties_file)
+            if credentials and self.validate_credentials(credentials):
+                return credentials
+        
+        return None
+    
+    def get_account_display_name(self, credentials: Dict[str, str]) -> Optional[str]:
+        """
+        Extract the display name from credentials
+        
+        Args:
+            credentials: Dictionary of credential key-value pairs
+            
+        Returns:
+            Display name or None if not found
+        """
+        return credentials.get('JX_DISPLAY_NAME')

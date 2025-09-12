@@ -5,6 +5,7 @@ Add Account Wizard - guided setup for adding new RuneLite accounts
 import tkinter as tk
 from tkinter import ttk, messagebox
 import threading
+import os
 from pathlib import Path
 
 from .base_screen import BaseScreen
@@ -23,8 +24,6 @@ class AddAccountWizard(BaseScreen):
         
         self.current_step = 0
         self.total_steps = 4
-        self.monitoring = False
-        self.monitor_thread = None
         
         self.create_interface()
         
@@ -194,12 +193,12 @@ This will generate the credential files that we can import.
         step_frame = ttk.LabelFrame(self.content_frame, text="Step 3: Extract Credentials", padding="15")
         step_frame.pack(fill=tk.BOTH, expand=True)
         
-        instructions = '''We're now monitoring for the credentials file:
+        instructions = '''Now we'll search for your RuneLite credentials file:
 
-The wizard will automatically detect when RuneLite creates the credentials.properties file
-and extract the account information.
+After launching RuneLite through the Jagex Launcher, a credentials file is created 
+containing your account information.
 
-File being monitored: ~/.runelite/credentials.properties'''
+We'll search in: C:/Users/{}/runelite/credentials'''.format(os.getenv("USERNAME", "YourUsername"))
         
         text_widget = tk.Text(step_frame, wrap=tk.WORD, height=6, 
                              font=('Segoe UI', 10), bg='#2E2E2E', fg='#C6C6C6',
@@ -208,25 +207,22 @@ File being monitored: ~/.runelite/credentials.properties'''
         text_widget.insert('1.0', instructions)
         text_widget.configure(state='disabled')
         
-        # Status and progress
+        # Status
         status_frame = ttk.Frame(step_frame)
         status_frame.pack(fill=tk.X, pady=(10, 0))
         
-        self.extract_status = ttk.Label(status_frame, text="Click 'Start Monitoring' to begin...",
+        self.extract_status = ttk.Label(status_frame, text="Click 'Search for Credentials' to begin...",
                                        style='Placeholder.TLabel')
         self.extract_status.pack()
         
-        self.progress_bar = ttk.Progressbar(status_frame, mode='indeterminate')
-        self.progress_bar.pack(fill=tk.X, pady=(10, 0))
-        
-        # Monitor button
+        # Search button
         button_frame = ttk.Frame(step_frame)
         button_frame.pack(fill=tk.X, pady=(10, 0))
         
-        self.monitor_btn = ttk.Button(button_frame, text="Start Monitoring",
-                                     style='Primary.TButton',
-                                     command=self._toggle_monitoring)
-        self.monitor_btn.pack()
+        self.search_btn = ttk.Button(button_frame, text="Search for Credentials",
+                                    style='Primary.TButton',
+                                    command=self._search_credentials)
+        self.search_btn.pack()
         
         # Store extracted credentials
         self.extracted_credentials = None
@@ -271,66 +267,51 @@ You can customize the display name for this account:'''
                                    style='Placeholder.TLabel')
             error_label.pack(expand=True)
     
-    def _toggle_monitoring(self):
-        """Toggle monitoring on/off"""
-        if self.monitoring:
-            self._stop_monitoring()
-        else:
-            self._start_monitoring()
-    
-    def _start_monitoring(self):
-        """Start monitoring for credentials file"""
-        if self.monitoring:
-            return
+    def _search_credentials(self):
+        """Search for existing credentials file"""
+        self.extract_status.configure(text="Searching for credentials file...")
+        self.search_btn.configure(state='disabled')
+        
+        try:
+            # Search for existing credentials
+            credentials = self.credential_service.find_existing_credentials()
             
-        self.monitoring = True
-        self.monitor_btn.configure(text="Stop Monitoring", style='Danger.TButton')
-        self.extract_status.configure(text="Monitoring for credentials file...")
-        self.progress_bar.start()
-        
-        # Start monitoring in background thread
-        self.monitor_thread = threading.Thread(target=self._monitor_credentials, daemon=True)
-        self.monitor_thread.start()
-    
-    def _stop_monitoring(self):
-        """Stop monitoring for credentials file"""
-        if not self.monitoring:
-            return
-            
-        self.monitoring = False
-        self.monitor_btn.configure(text="Start Monitoring", style='Primary.TButton')
-        self.extract_status.configure(text="Monitoring stopped. Click 'Start Monitoring' to try again.")
-        self.progress_bar.stop()
-    
-    def _monitor_credentials(self):
-        """Background thread to monitor credentials file"""
-        def on_credentials_found(credentials):
-            self.extracted_credentials = credentials
-            # Update UI in main thread
-            self.root.after(0, self._on_credentials_extracted)
-        
-        success = self.credential_service.monitor_credentials_file(on_credentials_found, timeout=60.0)
-        
-        if not success and self.monitoring:
-            # Timeout occurred
-            self.root.after(0, self._on_monitoring_timeout)
+            if credentials:
+                # Get the display name
+                display_name = self.credential_service.get_account_display_name(credentials)
+                
+                if display_name:
+                    # Ask user to confirm this is the account they want to add
+                    if messagebox.askyesno(
+                        "Confirm Account", 
+                        f"Found account: '{display_name}'\n\n"
+                        f"Is this the account you want to add to EZLaunch?",
+                        icon='question'
+                    ):
+                        self.extracted_credentials = credentials
+                        self._on_credentials_extracted()
+                    else:
+                        self.extract_status.configure(text="Account not added. Click 'Search for Credentials' to try again.")
+                        self.search_btn.configure(state='normal')
+                else:
+                    self.extract_status.configure(text="❌ Found credentials but no display name. Please launch RuneLite again.")
+                    self.search_btn.configure(state='normal')
+            else:
+                self.extract_status.configure(text="❌ No credentials found. Make sure you launched RuneLite via Jagex Launcher.")
+                self.search_btn.configure(state='normal')
+                
+        except Exception as e:
+            self.extract_status.configure(text=f"❌ Error searching for credentials: {str(e)}")
+            self.search_btn.configure(state='normal')
     
     def _on_credentials_extracted(self):
-        """Called when credentials are successfully extracted"""
-        self.monitoring = False
-        self.progress_bar.stop()
-        self.extract_status.configure(text="✅ Credentials extracted successfully!")
-        self.monitor_btn.configure(text="Credentials Found", state='disabled')
+        """Called when credentials are successfully found and confirmed"""
+        display_name = self.credential_service.get_account_display_name(self.extracted_credentials)
+        self.extract_status.configure(text=f"✅ Credentials found for '{display_name}'!")
+        self.search_btn.configure(text="Credentials Found", state='disabled')
         
         # Enable next button
         self.next_btn.configure(state='normal')
-    
-    def _on_monitoring_timeout(self):
-        """Called when monitoring times out"""
-        self.monitoring = False
-        self.progress_bar.stop()
-        self.extract_status.configure(text="⏰ Monitoring timed out. Try launching RuneLite again or click 'Start Monitoring'.")
-        self.monitor_btn.configure(text="Start Monitoring", style='Primary.TButton')
     
     def _save_account(self):
         """Save the account to storage"""
@@ -366,19 +347,11 @@ You can customize the display name for this account:'''
                     messagebox.showwarning("Not Ready", "Please extract credentials before continuing")
                     return
             
-            # Stop monitoring when leaving extract step
-            if self.current_step == 2 and self.monitoring:
-                self._stop_monitoring()
-            
             self._show_step(self.current_step + 1)
     
     def _previous_step(self):
         """Go to previous wizard step"""
         if self.current_step > 0:
-            # Stop monitoring when leaving extract step
-            if self.current_step == 2 and self.monitoring:
-                self._stop_monitoring()
-            
             self._show_step(self.current_step - 1)
     
     def _update_navigation_buttons(self):
@@ -395,8 +368,4 @@ You can customize the display name for this account:'''
     def _cancel_wizard(self):
         """Cancel the wizard and return to account manager"""
         if messagebox.askyesno("Cancel", "Are you sure you want to cancel adding this account?"):
-            # Stop monitoring if active
-            if self.monitoring:
-                self._stop_monitoring()
-            
             self.screen_manager.show_screen("account_manager")
