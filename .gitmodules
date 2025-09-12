@@ -1,0 +1,3 @@
+[submodule "runelite"]
+	path = runelite
+	url = https://github.com/runelite/runelite.git
