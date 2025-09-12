@@ -8,8 +8,8 @@ APP_VERSION = "1.0.0"
 DEVELOPER = "wiz"
 
 # Window Configuration
-WINDOW_WIDTH = 700
-WINDOW_HEIGHT = 550
+WINDOW_WIDTH = 900
+WINDOW_HEIGHT = 700
 WINDOW_RESIZABLE = False
 
 # Layout Configuration

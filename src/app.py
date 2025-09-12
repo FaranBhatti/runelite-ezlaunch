@@ -7,6 +7,7 @@ from .managers.screen_manager import ScreenManager
 from .screens.main_menu import MainMenuScreen
 from .screens.account_launcher import AccountLauncherScreen
 from .screens.account_manager import AccountManagerScreen
+from .screens.add_account_wizard import AddAccountWizard
 from .styles.theme import ThemeManager
 from .styles.colors import RuneLiteColors
 from .config.constants import (
@@ -28,17 +29,19 @@ class RuneLiteEZLaunch:
     def _setup_window(self):
         """Configure main window with modern design"""
         self.root.title(APP_NAME)
-        self.root.geometry(f"{WINDOW_WIDTH}x{WINDOW_HEIGHT}")
+        
+        # Calculate center position before showing window
+        screen_width = self.root.winfo_screenwidth()
+        screen_height = self.root.winfo_screenheight()
+        x = (screen_width // 2) - (WINDOW_WIDTH // 2)
+        y = (screen_height // 2) - (WINDOW_HEIGHT // 2)
+        
+        # Set geometry with position in one call to avoid window jump
+        self.root.geometry(f"{WINDOW_WIDTH}x{WINDOW_HEIGHT}+{x}+{y}")
         self.root.resizable(WINDOW_RESIZABLE, WINDOW_RESIZABLE)
         
         # RuneLite dark theme background
         self.root.configure(bg=RuneLiteColors.DARKER_GRAY)
-        
-        # Center window on screen
-        self.root.update_idletasks()
-        x = (self.root.winfo_screenwidth() // 2) - (WINDOW_WIDTH // 2)
-        y = (self.root.winfo_screenheight() // 2) - (WINDOW_HEIGHT // 2)
-        self.root.geometry(f"{WINDOW_WIDTH}x{WINDOW_HEIGHT}+{x}+{y}")
         
     def _setup_theme(self):
         """Apply RuneLite theme styling"""
@@ -52,6 +55,7 @@ class RuneLiteEZLaunch:
         self.screen_manager.register_screen("main_menu", MainMenuScreen)
         self.screen_manager.register_screen("account_launcher", AccountLauncherScreen)
         self.screen_manager.register_screen("account_manager", AccountManagerScreen)
+        self.screen_manager.register_screen("add_account_wizard", AddAccountWizard)
         
         # Start with main menu
         self.screen_manager.show_screen("main_menu")

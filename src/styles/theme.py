@@ -36,6 +36,9 @@ class ThemeManager:
                        foreground=self.colors['brand_orange'],
                        font=('Segoe UI', 10, 'bold'))
         
+        # Custom frame style that matches LabelFrame interior
+        style.configure('Actions.TFrame', background=self.colors['darker_gray'])
+        
         self._setup_typography(style)
         self._setup_buttons(style)
         
