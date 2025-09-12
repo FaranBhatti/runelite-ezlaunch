@@ -171,8 +171,6 @@ class AccountLauncherScreen(BaseScreen):
             if success:
                 # Update account service with the updated last_used timestamp
                 self.account_service.update_account(account)
-                messagebox.showinfo("Launch Successful", 
-                                   f"RuneLite launched with account '{account.display_name}'")
                 self._refresh_accounts()  # Refresh to show updated last used time
             else:
                 # Launch failed, offer manual path selection
@@ -213,8 +211,6 @@ class AccountLauncherScreen(BaseScreen):
                     if self.launcher_service.launch_runelite_with_manual_path(account, executable_path):
                         # Update account service
                         self.account_service.update_account(account)
-                        messagebox.showinfo("Launch Successful", 
-                                           f"RuneLite launched with account '{account.display_name}'")
                         self._refresh_accounts()
                     else:
                         messagebox.showerror("Launch Failed", 
