@@ -80,12 +80,12 @@ class CredentialService:
         try:
             with open(file_path, 'w', encoding='utf-8') as f:
                 # Write security warning header
-                f.write("#Do not share this file with anyone\\n")
-                f.write(f"#{datetime.now().strftime('%a %b %d %H:%M:%S %Z %Y')}\\n")
+                f.write("#Do not share this file with anyone\n")
+                f.write(f"#{datetime.now().strftime('%a %b %d %H:%M:%S %Z %Y')}\n")
                 
                 # Write credential key-value pairs
                 for key, value in credentials.items():
-                    f.write(f"{key}={value}\\n")
+                    f.write(f"{key}={value}\n")
             
             self.logger.info(f"Successfully wrote credentials to {file_path}")
             return True
