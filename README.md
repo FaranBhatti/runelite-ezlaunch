@@ -8,36 +8,50 @@ RuneLite EZLaunch automates the tedious process of managing multiple RuneLite ac
 
 ## Features
 
-### ✅ Phase 1 Complete: Core Architecture
+### ✅ Completed Features
 - **Modern GUI Interface**: Clean three-screen design with RuneLite theme
 - **Component-Based Architecture**: Scalable, maintainable codebase
 - **Professional Navigation**: Intuitive screen management system
 - **Authentic Styling**: RuneLite color palette and dark theme
+- **Account Management**: Add, remove, and configure multiple accounts with guided wizard
+- **Secure Storage**: Fernet encryption with PBKDF2 key derivation for credential protection
+- **Persistent Data**: Accounts stored in RuneLite directory and persist between sessions
+- **Account Display**: View configured accounts with status and descriptions
 
-### 🚧 Coming Soon
-- **Account Management**: Add, remove, and configure multiple accounts
-- **Credential Security**: AES-256 encryption for secure storage
-- **One-Click Launching**: Direct RuneLite integration
-- **Cross-Platform Support**: Windows, macOS, and Linux compatibility
+### 🚧 In Development
+- **Account Launching**: One-click RuneLite integration with stored credentials
+- **Enhanced Security**: Additional credential protection features
 
 ## Installation
 
 ### Prerequisites
 - Python 3.8 or higher
 - tkinter (usually included with Python)
+- cryptography library for secure storage
 
 ### Setup
 ```bash
 git clone https://github.com/FaranBhatti/runelite-ezlaunch.git
 cd runelite-ezlaunch
+pip install -r requirements.txt
 python3 main.py
 ```
 
 ## Usage
 
 1. **Main Menu**: Choose between launching accounts or managing them
-2. **Launch Accounts**: View and launch configured accounts (Phase 2)
-3. **Manage Accounts**: Add, remove, and configure account credentials (Phase 3)
+2. **Launch Accounts**: View configured accounts with launch buttons
+3. **Manage Accounts**: Add, remove, and edit account credentials and descriptions
+
+### Adding Your First Account
+1. Click "Manage Accounts" from the main menu
+2. Click "Add" to start the guided wizard
+3. Follow the 4-step process:
+   - Configure RuneLite with `--insecure-write-credentials`
+   - Launch RuneLite via Jagex Launcher
+   - Search for credentials automatically
+   - Optionally add an account description/alias
+4. Your account is now securely stored and ready to launch
 
 ## Architecture
 
@@ -45,6 +59,7 @@ python3 main.py
 ```
 runelite-ezlaunch/
 ├── main.py                          # Clean entry point
+├── requirements.txt                 # Python dependencies
 ├── src/
 │   ├── app.py                       # Main application coordination
 │   ├── managers/
@@ -53,7 +68,13 @@ runelite-ezlaunch/
 │   │   ├── base_screen.py           # Shared screen functionality
 │   │   ├── main_menu.py             # Main menu screen
 │   │   ├── account_launcher.py      # Account launcher screen
-│   │   └── account_manager.py       # Account manager screen
+│   │   ├── account_manager.py       # Account manager screen
+│   │   └── add_account_wizard.py    # Guided account setup
+│   ├── services/
+│   │   ├── account_service.py       # Account storage and management
+│   │   └── credential_service.py    # RuneLite credential handling
+│   ├── models/
+│   │   └── account.py               # Account data model
 │   ├── styles/
 │   │   ├── colors.py                # RuneLite color constants
 │   │   └── theme.py                 # Theme configuration
@@ -111,23 +132,28 @@ python3 main.py  # Manual testing of GUI
 
 ## Roadmap
 
-### Current Phase: Phase 1 ✅ COMPLETED
+### ✅ Phase 1: Core Architecture (COMPLETED)
 - [x] Component-based architecture
 - [x] Screen management system
 - [x] RuneLite theme styling
 - [x] Three-screen navigation
 
-### Next: Phase 2 - Account Launcher Screen
-- [ ] Account display interface
-- [ ] Launch button functionality  
-- [ ] Account status indicators
-- [ ] Last used tracking
+### ✅ Phase 2: Account Management (COMPLETED) 
+- [x] Account storage with encryption
+- [x] Add/remove/edit account functionality
+- [x] Guided account setup wizard
+- [x] Secure credential handling
+- [x] Account display interface
+
+### 🚧 Phase 3: Account Launching (IN PROGRESS)
+- [x] Account display with launch buttons
+- [ ] RuneLite process launching
+- [ ] Credential injection
+- [ ] Launch status monitoring
 
 ### Future Phases
-- **Phase 3**: Account Manager Screen
-- **Phase 4**: Encryption & Security
-- **Phase 5**: RuneLite Integration
-- **Phase 6**: Polish & Testing
+- **Phase 4**: Advanced Features & Polish
+- **Phase 5**: Testing & Documentation
 
 See [ROADMAP.md](ROADMAP.md) for detailed development plan.
 
@@ -154,7 +180,8 @@ When using Jagex Accounts with RuneLite, developers must manually:
 - **Framework**: Python + tkinter
 - **Architecture**: Component-based with separation of concerns
 - **Styling**: Custom ttk styling with RuneLite color palette
-- **Security**: Planned AES-256 encryption for credentials
+- **Security**: Fernet encryption (AES 128 CBC + HMAC SHA256) with PBKDF2 key derivation
+- **Storage**: Encrypted data stored in RuneLite directory (`~/.runelite/RuneLiteEzLaunchData`)
 - **Cross-Platform**: Designed for Windows, macOS, and Linux
 
 ## License
