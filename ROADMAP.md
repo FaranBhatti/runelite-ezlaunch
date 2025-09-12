@@ -1,7 +1,7 @@
 # RuneLite EZLaunch - Project Roadmap
 
 ## Project Overview
-A GUI application that streamlines managing multiple Jagex accounts for RuneLite development by automating the credential management process.
+A clean, minimal GUI application that streamlines managing multiple Jagex accounts for RuneLite development through an intuitive three-screen interface.
 
 ## Core Problem
 When using Jagex Accounts with RuneLite, developers must manually:
@@ -11,95 +11,124 @@ When using Jagex Accounts with RuneLite, developers must manually:
 4. Repeat for each account
 
 ## Solution
-Create a unified GUI interface that:
-- Manages multiple account credentials
-- Provides one-click RuneLite launching per account
-- Streamlines the credential extraction/storage process
+Create a modern, minimal GUI with three dedicated screens:
+1. **Main Menu** - Clean landing page with navigation
+2. **Account Launcher** - View and launch configured accounts
+3. **Account Manager** - Add, remove, and manage account credentials
 
-## Core Features
+## Design Philosophy (2025)
+Following modern GUI design principles:
+- **Minimal & Clean**: Simple interfaces with ample white space
+- **Visual Hierarchy**: Clear typography and strategic element placement
+- **RuneLite Theme**: Authentic RuneLite colors and dark theme aesthetic
+- **User-Centric**: Intuitive navigation with immediate feedback
+- **Fixed Layout**: Compact, non-resizable window optimized for purpose
 
-### 1. GUI Interface
-- Modern, user-friendly account management interface
-- Clean navigation between different app sections
-- Responsive design that works across platforms
+## Application Architecture
 
-### 2. Account Management
-- Add new accounts with guided credential extraction
-- Remove accounts and associated data
-- Edit/rename account display names
-- Account list with status indicators
+### Screen 1: Main Menu
+- **Purpose**: Clean landing page and navigation hub  
+- **Design**: Minimal layout with app title and two primary buttons
+- **Features**:
+  - Application branding (RuneLite EZLaunch title)
+  - Navigate to Account Launcher
+  - Navigate to Account Manager
+  - Developer attribution at bottom
 
-### 3. Credential Storage
-- Secure local storage of RuneLite credentials
-- Encrypted credential files
-- Automatic credential validation
-- Safe credential cleanup options
+### Screen 2: Account Launcher
+- **Purpose**: View configured accounts and launch RuneLite
+- **Design**: Account grid/list with launch controls
+- **Features**:
+  - Display all configured accounts
+  - Account status indicators (valid/invalid credentials)
+  - One-click RuneLite launching per account
+  - Last used timestamps
+  - Quick account switching
 
-### 4. RuneLite Integration
-- Launch RuneLite with specific account credentials
-- Detect RuneLite installation paths
-- Handle different platforms (Windows/Mac/Linux)
-- Monitor launch status
-
-### 5. Multi-Account Support
-- Quick account switching
-- Simultaneous multi-client support
-- Account-specific launch options
+### Screen 3: Account Manager
+- **Purpose**: Add, remove, and manage account credentials
+- **Design**: CRUD interface for account management
+- **Features**:
+  - Add new accounts with guided setup
+  - Remove existing accounts safely
+  - Edit account display names
+  - Credential validation and testing
+  - Secure credential storage with encryption
 
 ## Technical Architecture
 
-### Frontend
-- Python GUI framework (TBD: Tkinter/PyQt/Kivy)
-- Modern, intuitive interface design
-- Cross-platform compatibility
+### Frontend Framework
+- **Python + Tkinter**: Cross-platform GUI framework
+- **Modern Styling**: Custom themes with 2025 design principles
+- **Responsive Layout**: Adaptive grid system for different screen sizes
+- **Component-Based**: Reusable UI components for consistency
 
-### Backend
-- Credential management system
-- File operations for credential storage
-- RuneLite launcher integration
-- Configuration management
+### Navigation System
+- **Screen Manager**: Handle transitions between three main screens
+- **State Management**: Maintain application state across screens
+- **Route Management**: Clean navigation with breadcrumbs
 
-### Storage
-- Local encrypted credential files
-- Application configuration storage
-- Account metadata management
+### Backend Systems
+- **Credential Manager**: Secure storage and retrieval of account data
+- **Encryption Service**: AES-256 encryption for sensitive data
+- **File Manager**: Safe file operations for credential storage
+- **RuneLite Launcher**: Cross-platform launcher integration
 
-### Integration
-- RuneLite launcher execution
-- Credential file manipulation
-- Platform-specific path handling
+### Data Storage
+- **Encrypted Credentials**: AES-256 encrypted account credentials
+- **Application Config**: User preferences and settings
+- **Account Metadata**: Display names, last used, status indicators
+- **Secure Key Management**: Master password or system keychain integration
+
+### Security Features
+- **Data Encryption**: All credential data encrypted at rest
+- **Memory Protection**: Secure handling of credentials in memory
+- **Auto-Lock**: Automatic timeout for security
+- **Safe Cleanup**: Secure deletion of credential files
 
 ## Development Phases
 
-### Phase 1: GUI Foundation
-- [ ] Set up basic GUI framework
-- [ ] Create main window structure
-- [ ] Implement navigation system
-- [ ] Basic layout and styling
+### Phase 1: Core Architecture & Main Menu ✅ COMPLETED
+- [x] Set up new clean architecture
+- [x] Create screen management system
+- [x] Design minimal main menu interface
+- [x] Implement navigation framework
+- [x] Apply RuneLite theme styling system
 
-### Phase 2: Account Management UI
-- [ ] Account list interface
-- [ ] Add account dialog/wizard
-- [ ] Remove account functionality
-- [ ] Account editing capabilities
+### Phase 2: Account Launcher Screen
+- [ ] Build account display interface
+- [ ] Create launch button functionality
+- [ ] Add account status indicators
+- [ ] Implement account selection
+- [ ] Add last used tracking
 
-### Phase 3: Credential Storage System
-- [ ] Design credential storage format
-- [ ] Implement encryption/security
-- [ ] File management operations
-- [ ] Credential validation
+### Phase 3: Account Manager Screen
+- [ ] Design add account wizard
+- [ ] Create remove account functionality
+- [ ] Build account editing interface
+- [ ] Add credential validation
+- [ ] Implement secure data handling
 
-### Phase 4: RuneLite Integration
+### Phase 4: Encryption & Security
+- [ ] Implement AES-256 encryption
+- [ ] Add master password system
+- [ ] Secure memory handling
+- [ ] Auto-lock functionality
+- [ ] Safe credential cleanup
+
+### Phase 5: RuneLite Integration
 - [ ] RuneLite path detection
-- [ ] Launch process implementation
+- [ ] Cross-platform launcher
 - [ ] Credential injection system
+- [ ] Launch monitoring
 - [ ] Error handling and logging
 
-### Phase 5: Polish & Security
-- [ ] Enhanced security features
-- [ ] User experience improvements
-- [ ] Documentation and help system
-- [ ] Testing and bug fixes
+### Phase 6: Polish & Testing
+- [ ] UI/UX refinements
+- [ ] Performance optimization
+- [ ] Security audit
+- [ ] Cross-platform testing
+- [ ] Documentation
 
 ## Git Flow Strategy
 
@@ -110,31 +139,47 @@ Create a unified GUI interface that:
 - `hotfix/*` - Critical bug fixes
 
 ### Feature Branches
-- `feature/gui-foundation` - Basic GUI framework
-- `feature/account-management` - Account CRUD operations
-- `feature/credential-storage` - Secure credential handling
+- `feature/main-menu` - Clean main menu interface
+- `feature/account-launcher` - Account display and launch screen
+- `feature/account-manager` - Account CRUD operations
+- `feature/encryption-system` - Secure credential handling
 - `feature/runelite-integration` - Launcher integration
-- `feature/security-enhancements` - Security features
+- `feature/navigation-system` - Screen management and routing
 
 ## Target User Workflow
 
 ### Initial Setup
-1. User opens RuneLite EZLaunch
-2. Clicks "Add Account"
-3. Follows guided process to extract credentials
-4. Account appears in main interface
+1. User opens RuneLite EZLaunch (Main Menu)
+2. Clicks "Manage Accounts" → Account Manager screen
+3. Clicks "Add Account" → Guided setup wizard
+4. Follows credential extraction process
+5. Returns to Main Menu
 
 ### Daily Usage
-1. User opens RuneLite EZLaunch
-2. Selects desired account from list
-3. Clicks "Launch RuneLite"
-4. RuneLite opens with selected account credentials
+1. User opens RuneLite EZLaunch (Main Menu)
+2. Clicks "Launch Accounts" → Account Launcher screen
+3. Selects desired account from grid/list
+4. Clicks "Launch" button
+5. RuneLite opens with selected account credentials
 
 ### Account Management
-1. Add new accounts as needed
-2. Remove unused accounts
-3. Rename accounts for organization
-4. Manage credential validity
+1. Navigate to Account Manager screen
+2. Add new accounts via guided wizard
+3. Remove unused accounts safely
+4. Edit account display names
+5. Validate credential status
+
+## Future Feature Ideas
+
+### Online Status Monitoring
+- **Purpose**: Monitor the online status of each configured account
+- **Implementation**: Integration with RuneScape/OSRS APIs or game client monitoring
+- **Features**:
+  - Real-time online/offline status indicators
+  - Last seen timestamps
+  - Account activity monitoring
+  - Visual status indicators in Account Launcher screen
+- **Priority**: Low (future enhancement after core functionality complete)
 
 ## Success Criteria
 - Reduces account switching time from minutes to seconds

@@ -1,0 +1,37 @@
+"""
+Configuration constants for RuneLite EZLaunch
+"""
+
+# Application Information
+APP_NAME = "RuneLite EZLaunch"
+APP_VERSION = "1.0.0"
+DEVELOPER = "wiz"
+
+# Window Configuration
+WINDOW_WIDTH = 700
+WINDOW_HEIGHT = 550
+WINDOW_RESIZABLE = False
+
+# Layout Configuration
+MAIN_PADDING = "25"
+TITLE_PADDING_TOP = 10
+TITLE_PADDING_BOTTOM = 5
+BUTTON_SPACING = 20
+COPYRIGHT_PADDING_BOTTOM = 10
+
+# Font Configuration
+TITLE_FONT_SIZE = 24
+HEADER_FONT_SIZE = 20
+SUBTITLE_FONT_SIZE = 12
+BODY_FONT_SIZE = 11
+BUTTON_FONT_SIZE = 12
+COPYRIGHT_FONT_SIZE = 9
+
+# Button Configuration
+PRIMARY_BUTTON_PADDING = (20, 12)
+SECONDARY_BUTTON_PADDING = (20, 12)
+DANGER_BUTTON_PADDING = (20, 12)
+BACK_BUTTON_PADDING = (15, 8)
+
+# Button Extra Padding (ipadx, ipady)
+MAIN_BUTTON_EXTRA_PADDING = (20, 10)
