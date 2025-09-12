@@ -50,19 +50,17 @@ class AccountManagerScreen(BaseScreen):
         list_frame.pack(fill=tk.BOTH, expand=True, pady=(0, 15))
         
         # Create treeview for account list
-        columns = ('status', 'character_id', 'last_used')
+        columns = ('status', 'alias')
         self.account_tree = ttk.Treeview(list_frame, columns=columns, show='tree headings', style='Account.Treeview')
         
         # Configure columns
         self.account_tree.heading('#0', text='Account Name')
         self.account_tree.heading('status', text='Status')
-        self.account_tree.heading('character_id', text='Character ID')
-        self.account_tree.heading('last_used', text='Last Used')
+        self.account_tree.heading('alias', text='Description')
         
-        self.account_tree.column('#0', width=150, minwidth=100)
-        self.account_tree.column('status', width=80, minwidth=60)
-        self.account_tree.column('character_id', width=120, minwidth=100)
-        self.account_tree.column('last_used', width=120, minwidth=100)
+        self.account_tree.column('#0', width=200, minwidth=150)
+        self.account_tree.column('status', width=100, minwidth=80)
+        self.account_tree.column('alias', width=300, minwidth=200)
         
         # Scrollbar
         scrollbar = ttk.Scrollbar(list_frame, orient=tk.VERTICAL, command=self.account_tree.yview)
@@ -101,12 +99,6 @@ class AccountManagerScreen(BaseScreen):
                                   state='disabled')
         self.edit_btn.pack(side=tk.LEFT, expand=True, fill=tk.X, padx=5)
         
-        self.validate_btn = ttk.Button(actions_frame, 
-                                      text="Validate", 
-                                      style='Secondary.TButton',
-                                      command=self._validate_credentials,
-                                      state='disabled')
-        self.validate_btn.pack(side=tk.LEFT, expand=True, fill=tk.X, padx=5)
         
         self.refresh_btn = ttk.Button(actions_frame, 
                                      text="Refresh", 
@@ -132,11 +124,11 @@ class AccountManagerScreen(BaseScreen):
         if not self.accounts:
             # Show placeholder
             self.account_tree.insert('', 'end', text='No accounts configured', 
-                                   values=('', '', 'Click "Add Account" to start'))
+                                   values=('', 'Click "Add" to get started'))
         else:
             for account in self.accounts:
-                self.account_tree.insert('', 'end', text=account.friendly_name,
-                                       values=(account.status, account.character_id, account.last_used_display),
+                self.account_tree.insert('', 'end', text=account.display_name,
+                                       values=(account.status, account.alias or "No description"),
                                        tags=(account.account_id,))
     
     def _on_account_select(self, event):
@@ -153,7 +145,7 @@ class AccountManagerScreen(BaseScreen):
         # Find the selected account
         self.selected_account = None
         for account in self.accounts:
-            if account.friendly_name == account_name:
+            if account.display_name == account_name:
                 self.selected_account = account
                 break
         
@@ -167,11 +159,10 @@ class AccountManagerScreen(BaseScreen):
     def _update_button_states(self):
         """Update button states based on selection"""
         has_selection = self.selected_account is not None and len(self.accounts) > 0
-        has_valid_accounts = len(self.accounts) > 0 and any(acc.friendly_name != 'No accounts configured' for acc in self.accounts)
+        has_valid_accounts = len(self.accounts) > 0 and any(acc.display_name != 'No accounts configured' for acc in self.accounts)
         
         self.remove_btn.configure(state='normal' if has_selection and has_valid_accounts else 'disabled')
         self.edit_btn.configure(state='normal' if has_selection and has_valid_accounts else 'disabled')
-        self.validate_btn.configure(state='normal' if has_selection and has_valid_accounts else 'disabled')
     
     def _show_add_account(self):
         """Show add account wizard"""
@@ -183,7 +174,7 @@ class AccountManagerScreen(BaseScreen):
             messagebox.showwarning("No Selection", "Please select an account to remove")
             return
         
-        account_name = self.selected_account.friendly_name
+        account_name = self.selected_account.display_name
         if messagebox.askyesno("Confirm Removal", 
                               f"Are you sure you want to remove account '{account_name}'?\n\n"
                               "This will permanently delete the stored credentials."):
@@ -202,50 +193,26 @@ class AccountManagerScreen(BaseScreen):
             messagebox.showwarning("No Selection", "Please select an account to edit")
             return
         
-        current_name = self.selected_account.friendly_name
-        new_name = simpledialog.askstring("Edit Account", 
-                                         f"Enter new name for '{current_name}':",
-                                         initialvalue=current_name)
+        account_name = self.selected_account.display_name
+        current_alias = self.selected_account.alias or ""
+        new_alias = simpledialog.askstring("Edit Account Description", 
+                                          f"Enter description/alias for '{account_name}':",
+                                          initialvalue=current_alias)
         
-        if new_name and new_name.strip() and new_name.strip() != current_name:
+        if new_alias is not None and new_alias.strip() != current_alias:
             try:
-                self.selected_account.friendly_name = new_name.strip()
+                self.selected_account.alias = new_alias.strip()
                 if self.account_service.update_account(self.selected_account):
-                    messagebox.showinfo("Success", f"Account renamed to '{new_name}'")
+                    if new_alias.strip():
+                        messagebox.showinfo("Success", f"Description updated for account '{account_name}'")
+                    else:
+                        messagebox.showinfo("Success", f"Description cleared for account '{account_name}'")
                     self._refresh_accounts()
                 else:
-                    messagebox.showerror("Error", "Failed to update account name")
+                    messagebox.showerror("Error", "Failed to update account description")
             except Exception as e:
                 messagebox.showerror("Error", f"Failed to update account: {str(e)}")
         
-    def _validate_credentials(self):
-        """Validate account credentials"""
-        if not self.selected_account:
-            messagebox.showwarning("No Selection", "Please select an account to validate")
-            return
-        
-        # Simple validation - check if required fields are present
-        account = self.selected_account
-        missing_fields = []
-        
-        if not account.character_id:
-            missing_fields.append("Character ID")
-        if not account.session_id:
-            missing_fields.append("Session ID")
-        if not account.display_name:
-            missing_fields.append("Display Name")
-        
-        if missing_fields:
-            messagebox.showwarning("Invalid Credentials", 
-                                  f"Account '{account.friendly_name}' is missing required fields:\n" +
-                                  "\n".join(f"• {field}" for field in missing_fields))
-        else:
-            messagebox.showinfo("Valid Credentials", 
-                               f"Account '{account.friendly_name}' has valid credentials:\n\n"
-                               f"Character ID: {account.character_id}\n"
-                               f"Display Name: {account.display_name}\n"
-                               f"Status: {account.status}")
-    
     def show(self):
         """Override show to refresh accounts when screen is displayed"""
         super().show()

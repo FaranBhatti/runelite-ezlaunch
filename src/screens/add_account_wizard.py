@@ -236,25 +236,25 @@ We'll search in: C:/Users/{}/runelite/credentials'''.format(os.getenv("USERNAME"
             creds = self.extracted_credentials
             
             # Show extracted information
-            info_text = f'''Successfully extracted account credentials!
+            display_name = creds.get('JX_DISPLAY_NAME', 'Unknown')
+            info_text = f'''Successfully found account credentials!
 
-Character ID: {creds.get('JX_CHARACTER_ID', 'Unknown')}
-Display Name: {creds.get('JX_DISPLAY_NAME', 'Unknown')}
-Session ID: {creds.get('JX_SESSION_ID', 'Unknown')[:20]}...
+Account Name: {display_name}
 
-You can customize the display name for this account:'''
+Would you like to add an alias (description) for this account?
+This is optional and helps you identify the account.'''
             
             info_label = ttk.Label(step_frame, text=info_text, style='Placeholder.TLabel', justify=tk.LEFT)
             info_label.pack(anchor=tk.W, pady=(0, 15))
             
-            # Friendly name input
-            name_frame = ttk.Frame(step_frame)
-            name_frame.pack(fill=tk.X, pady=(0, 15))
+            # Alias input
+            alias_frame = ttk.Frame(step_frame)
+            alias_frame.pack(fill=tk.X, pady=(0, 15))
             
-            ttk.Label(name_frame, text="Account Name:", style='Subtitle.TLabel').pack(anchor=tk.W)
-            self.friendly_name_var = tk.StringVar(value=creds.get('JX_DISPLAY_NAME', ''))
-            self.friendly_name_entry = ttk.Entry(name_frame, textvariable=self.friendly_name_var, font=('Segoe UI', 11))
-            self.friendly_name_entry.pack(fill=tk.X, pady=(5, 0))
+            ttk.Label(alias_frame, text="Alias (Optional):", style='Subtitle.TLabel').pack(anchor=tk.W)
+            self.alias_var = tk.StringVar(value="")
+            self.alias_entry = ttk.Entry(alias_frame, textvariable=self.alias_var, font=('Segoe UI', 11))
+            self.alias_entry.pack(fill=tk.X, pady=(5, 0))
             
             # Save button
             save_btn = ttk.Button(step_frame, text="Save Account", 
@@ -320,17 +320,18 @@ You can customize the display name for this account:'''
             return
         
         try:
-            friendly_name = self.friendly_name_var.get().strip()
-            if not friendly_name:
-                messagebox.showerror("Error", "Please enter an account name")
-                return
+            alias = self.alias_var.get().strip()
+            display_name = self.extracted_credentials.get('JX_DISPLAY_NAME', 'Unknown Account')
             
             # Create account from extracted credentials
-            account = Account.from_credentials_format(self.extracted_credentials, friendly_name)
+            account = Account.from_credentials_format(self.extracted_credentials, alias)
             
             # Save to storage
             if self.account_service.add_account(account):
-                messagebox.showinfo("Success", f"Account '{friendly_name}' added successfully!")
+                if alias:
+                    messagebox.showinfo("Success", f"Account '{display_name}' added successfully with alias '{alias}'!")
+                else:
+                    messagebox.showinfo("Success", f"Account '{display_name}' added successfully!")
                 # Go back to account manager
                 self.screen_manager.show_screen("account_manager")
             else:

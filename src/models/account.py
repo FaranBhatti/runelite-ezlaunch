@@ -20,7 +20,7 @@ class Account:
     
     # Metadata fields for account management
     account_id: str = None
-    friendly_name: Optional[str] = None  # User-customizable name
+    alias: Optional[str] = None  # User-customizable description/alias
     created_at: Optional[datetime] = None
     last_used: Optional[datetime] = None
     is_active: bool = True
@@ -31,8 +31,8 @@ class Account:
             self.account_id = str(uuid.uuid4())
         if self.created_at is None:
             self.created_at = datetime.now()
-        if self.friendly_name is None:
-            self.friendly_name = self.display_name
+        if self.alias is None:
+            self.alias = ""  # Default to empty alias
     
     @property
     def status(self) -> str:
@@ -78,7 +78,7 @@ class Account:
         }
     
     @classmethod
-    def from_credentials_format(cls, credentials: dict, friendly_name: Optional[str] = None):
+    def from_credentials_format(cls, credentials: dict, alias: Optional[str] = None):
         """Create Account from RuneLite credentials.properties format"""
         return cls(
             character_id=credentials.get('JX_CHARACTER_ID', ''),
@@ -86,7 +86,7 @@ class Account:
             display_name=credentials.get('JX_DISPLAY_NAME', ''),
             refresh_token=credentials.get('JX_REFRESH_TOKEN') or None,
             access_token=credentials.get('JX_ACCESS_TOKEN') or None,
-            friendly_name=friendly_name or credentials.get('JX_DISPLAY_NAME', '')
+            alias=alias or ""
         )
     
     def to_dict(self) -> dict:
@@ -98,7 +98,7 @@ class Account:
             'display_name': self.display_name,
             'refresh_token': self.refresh_token,
             'access_token': self.access_token,
-            'friendly_name': self.friendly_name,
+            'alias': self.alias,
             'created_at': self.created_at.isoformat() if self.created_at else None,
             'last_used': self.last_used.isoformat() if self.last_used else None,
             'is_active': self.is_active
@@ -114,7 +114,7 @@ class Account:
             display_name=data.get('display_name', ''),
             refresh_token=data.get('refresh_token'),
             access_token=data.get('access_token'),
-            friendly_name=data.get('friendly_name'),
+            alias=data.get('alias', data.get('friendly_name', "")),  # Handle migration from friendly_name
             created_at=datetime.fromisoformat(data['created_at']) if data.get('created_at') else None,
             last_used=datetime.fromisoformat(data['last_used']) if data.get('last_used') else None,
             is_active=data.get('is_active', True)
@@ -122,4 +122,4 @@ class Account:
     
     def __str__(self) -> str:
         """String representation for debugging"""
-        return f"Account(id={self.account_id[:8]}, name={self.friendly_name}, status={self.status})"
+        return f"Account(id={self.account_id[:8]}, name={self.display_name}, alias={self.alias}, status={self.status})"

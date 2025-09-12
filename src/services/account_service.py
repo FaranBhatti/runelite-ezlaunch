@@ -4,53 +4,73 @@ Account storage and management service
 
 import json
 import logging
+import os
+import base64
 from pathlib import Path
 from typing import List, Optional, Dict
 from datetime import datetime
 import shutil
+from cryptography.fernet import Fernet
+from cryptography.hazmat.primitives import hashes
+from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
 
 from ..models.account import Account
-from ..config.constants import APP_NAME
 
 class AccountService:
     """Service for managing account storage and operations"""
     
     def __init__(self):
-        self.app_data_dir = self._get_app_data_directory()
-        self.accounts_dir = self.app_data_dir / "accounts"
-        self.accounts_file = self.app_data_dir / "accounts.json"
+        self.runelite_dir = self._get_runelite_directory()
+        self.accounts_file = self.runelite_dir / "RuneLiteEzLaunchData"
         self.logger = logging.getLogger(__name__)
+        
+        # Initialize encryption
+        self.fernet = self._get_encryption_key()
         
         # Ensure directories exist
         self._ensure_directories()
     
-    def _get_app_data_directory(self) -> Path:
-        """Get the application data directory"""
-        import platform
-        system = platform.system()
+    def _get_runelite_directory(self) -> Path:
+        """Get the RuneLite directory"""
+        # Check for Windows path first, then fall back to default
+        windows_path = Path("C:/Users") / os.getenv("USERNAME", "") / ".runelite"
+        if windows_path.exists():
+            return windows_path
+        else:
+            return Path.home() / ".runelite"
+    
+    def _get_encryption_key(self) -> Fernet:
+        """Generate or load encryption key based on machine/user"""
+        # Create a key based on username and home directory path for consistency
+        username = os.getenv("USERNAME") or os.getenv("USER") or "default"
+        home_path = os.path.expanduser("~")
         
-        if system == "Windows":
-            base_dir = Path.home() / "AppData" / "Roaming"
-        elif system == "Darwin":  # macOS
-            base_dir = Path.home() / "Library" / "Application Support"
-        else:  # Linux and others
-            base_dir = Path.home() / ".local" / "share"
-            
-        return base_dir / APP_NAME.replace(" ", "")
+        # Create deterministic key from username and home path
+        # Using home path as a stable machine/user identifier
+        password = f"{username}_{home_path}".encode('utf-8')
+        salt = b"runelite_ezlaunch_salt_v1"  # Fixed salt for consistency
+        
+        kdf = PBKDF2HMAC(
+            algorithm=hashes.SHA256(),
+            length=32,
+            salt=salt,
+            iterations=100000,
+        )
+        key = base64.urlsafe_b64encode(kdf.derive(password))
+        return Fernet(key)
     
     def _ensure_directories(self):
         """Create necessary directories if they don't exist"""
         try:
-            self.app_data_dir.mkdir(parents=True, exist_ok=True)
-            self.accounts_dir.mkdir(parents=True, exist_ok=True)
-            self.logger.info(f"Ensured directories exist: {self.app_data_dir}")
+            self.runelite_dir.mkdir(parents=True, exist_ok=True)
+            self.logger.info(f"Ensured RuneLite directory exists: {self.runelite_dir}")
         except Exception as e:
             self.logger.error(f"Error creating directories: {e}")
             raise
     
     def save_accounts(self, accounts: List[Account]) -> bool:
         """
-        Save all accounts to storage
+        Save all accounts to encrypted storage
         
         Args:
             accounts: List of Account objects to save
@@ -66,15 +86,19 @@ class AccountService:
                 'accounts': [account.to_dict() for account in accounts]
             }
             
-            # Write to temporary file first, then atomic rename
+            # Convert to JSON string and encrypt
+            json_str = json.dumps(accounts_data, ensure_ascii=False)
+            encrypted_data = self.fernet.encrypt(json_str.encode('utf-8'))
+            
+            # Write encrypted data to temporary file first, then atomic rename
             temp_file = self.accounts_file.with_suffix('.tmp')
-            with open(temp_file, 'w', encoding='utf-8') as f:
-                json.dump(accounts_data, f, indent=2, ensure_ascii=False)
+            with open(temp_file, 'wb') as f:
+                f.write(encrypted_data)
             
             # Atomic rename
             temp_file.replace(self.accounts_file)
             
-            self.logger.info(f"Successfully saved {len(accounts)} accounts")
+            self.logger.info(f"Successfully saved {len(accounts)} encrypted accounts")
             return True
             
         except Exception as e:
@@ -83,7 +107,7 @@ class AccountService:
     
     def load_accounts(self) -> List[Account]:
         """
-        Load all accounts from storage
+        Load all accounts from encrypted storage
         
         Returns:
             List of Account objects
@@ -93,8 +117,12 @@ class AccountService:
                 self.logger.info("No accounts file found, returning empty list")
                 return []
             
-            with open(self.accounts_file, 'r', encoding='utf-8') as f:
-                accounts_data = json.load(f)
+            # Read and decrypt data
+            with open(self.accounts_file, 'rb') as f:
+                encrypted_data = f.read()
+            
+            decrypted_data = self.fernet.decrypt(encrypted_data)
+            accounts_data = json.loads(decrypted_data.decode('utf-8'))
             
             accounts = []
             for account_dict in accounts_data.get('accounts', []):
@@ -105,11 +133,11 @@ class AccountService:
                     self.logger.warning(f"Error loading account {account_dict.get('account_id', 'unknown')}: {e}")
                     continue
             
-            self.logger.info(f"Successfully loaded {len(accounts)} accounts")
+            self.logger.info(f"Successfully loaded {len(accounts)} encrypted accounts")
             return accounts
             
         except Exception as e:
-            self.logger.error(f"Error loading accounts: {e}")
+            self.logger.error(f"Error loading accounts (possibly corrupt or wrong key): {e}")
             return []
     
     def add_account(self, account: Account) -> bool:
@@ -237,8 +265,8 @@ class AccountService:
                 self.logger.info("No accounts file to backup")
                 return True
             
-            backup_name = f"accounts_backup_{datetime.now().strftime('%Y%m%d_%H%M%S')}.json"
-            backup_path = self.app_data_dir / backup_name
+            backup_name = f"RuneLiteEzLaunchData_backup_{datetime.now().strftime('%Y%m%d_%H%M%S')}"
+            backup_path = self.runelite_dir / backup_name
             
             shutil.copy2(self.accounts_file, backup_path)
             self.logger.info(f"Created backup: {backup_path}")
@@ -259,14 +287,15 @@ class AccountService:
             accounts = self.load_accounts()
             
             return {
-                'app_data_dir': str(self.app_data_dir),
+                'runelite_dir': str(self.runelite_dir),
                 'accounts_file': str(self.accounts_file),
                 'accounts_count': len(accounts),
                 'accounts_file_exists': self.accounts_file.exists(),
                 'accounts_file_size': self.accounts_file.stat().st_size if self.accounts_file.exists() else 0,
                 'last_modified': datetime.fromtimestamp(
                     self.accounts_file.stat().st_mtime
-                ).isoformat() if self.accounts_file.exists() else None
+                ).isoformat() if self.accounts_file.exists() else None,
+                'encrypted': True
             }
             
         except Exception as e:
