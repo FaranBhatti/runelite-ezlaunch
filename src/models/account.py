@@ -21,6 +21,9 @@ class Account:
     # Metadata fields for account management
     account_id: str = None
     alias: Optional[str] = None  # User-customizable description/alias
+    membership_status: str = "Not Member"  # "Member" or "Not Member"
+    account_status: str = "Clean"  # "Permabanned", "Temp Banned", or "Clean"
+    ban_expiry_date: Optional[str] = None  # Format: MM/DD/YYYY for temp bans
     created_at: Optional[datetime] = None
     last_used: Optional[datetime] = None
     is_active: bool = True
@@ -36,7 +39,7 @@ class Account:
     
     @property
     def status(self) -> str:
-        """Get account status for display"""
+        """Get account credential status for display"""
         if not self.is_active:
             return "Inactive"
         if self.session_id and self.character_id:
@@ -99,6 +102,9 @@ class Account:
             'refresh_token': self.refresh_token,
             'access_token': self.access_token,
             'alias': self.alias,
+            'membership_status': self.membership_status,
+            'account_status': self.account_status,
+            'ban_expiry_date': self.ban_expiry_date,
             'created_at': self.created_at.isoformat() if self.created_at else None,
             'last_used': self.last_used.isoformat() if self.last_used else None,
             'is_active': self.is_active
@@ -115,6 +121,9 @@ class Account:
             refresh_token=data.get('refresh_token'),
             access_token=data.get('access_token'),
             alias=data.get('alias', data.get('friendly_name', "")),  # Handle migration from friendly_name
+            membership_status=data.get('membership_status', "Not Member"),  # Default for existing accounts
+            account_status=data.get('account_status', "Clean"),  # Default for existing accounts
+            ban_expiry_date=data.get('ban_expiry_date'),  # None for existing accounts
             created_at=datetime.fromisoformat(data['created_at']) if data.get('created_at') else None,
             last_used=datetime.fromisoformat(data['last_used']) if data.get('last_used') else None,
             is_active=data.get('is_active', True)
